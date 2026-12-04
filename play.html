@@ -40,6 +40,11 @@ input{width:100%;font-size:18px;padding:12px 14px;border:2px solid #cfdcd5;borde
 .q{direction:ltr;text-align:left;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.15);border-radius:16px;padding:14px 16px;font-size:19px;line-height:1.5;margin-bottom:14px;white-space:pre-line}
 .qh{font-size:14px;opacity:.85;margin-bottom:8px;display:flex;justify-content:space-between}
 .opts{display:grid;gap:12px;direction:ltr}
+.psg{direction:ltr;text-align:left;background:#fffdf5;color:#1d1d1d;border-radius:16px;padding:14px 16px 16px;line-height:1.6}
+.psg .ph{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-weight:700;color:#7a5b00;font-size:16px}
+.psg .ph button{min-width:46px;height:40px;border-radius:12px;border:0;background:#1d1d1d;color:#fff;font-size:18px;font-weight:700}
+.psg{margin:0 0 12px}.psg .pb{max-height:38vh;overflow-y:auto;-webkit-overflow-scrolling:touch}.psg p{margin:0 0 10px}
+.opts.rd{gap:8px}.opts.rd .opt{min-height:50px;padding:8px 12px;font-size:17px}
 :root{color-scheme:only light}
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input{-webkit-user-select:text;user-select:text}
@@ -337,9 +342,11 @@ document.addEventListener('copy', (e) => e.preventDefault());
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 
 let tick = null;
+let psz = +(ls.get('sl_psz') || 17);
 function render() {
   const v = $('#gview');
   clearInterval(tick);
+  const oldPb = v.querySelector('.pb'), pTop = oldPb ? oldPb.scrollTop : 0;
   if (!state || state.phase === 'lobby') { v.innerHTML = `<div class="center"><div class="big">You are in ✔</div><div class="muted">Wait for the teacher to start…</div></div>`; return; }
   if (state.phase === 'round') { v.innerHTML = `<div class="center"><div class="muted">Round</div><div class="big">${esc(state.round || '')}</div><div class="muted">${esc(state.rule || '')}</div></div>`; return; }
   if (state.phase === 'end') { v.innerHTML = `<div class="center"><div class="big">Full time!</div><div class="muted">${me.fan ? 'Your correct answers' : 'Your points'}</div><div class="res" style="color:var(--gold)">${$('#mepts').textContent}</div><div class="muted">${esc(state.winner ? 'Winner: ' + state.winner : '')}</div></div>`; return; }
@@ -352,9 +359,10 @@ function render() {
     if (reveal) res = mine == null ? '<div class="center" style="flex:0;margin:14px 0"><div class="res">⏱️</div><div class="muted">No answer</div></div>' : mine === state.ans ? '<div class="center" style="flex:0;margin:14px 0"><div class="res" style="color:#4ade80">Correct ✔</div></div>' : '<div class="center" style="flex:0;margin:14px 0"><div class="res" style="color:#f87171">Wrong ✘</div></div>';
     // options first so they are on screen without scrolling; the question text (also on the big screen) goes under them
     v.innerHTML = `<div class="qh"><span>${esc(state.round || '')} · Question ${state.n} ${state.gold && !reveal ? '<span class="gold">⭐ ×2</span>' : ''}</span><span class="timer" id="tm"></span></div>
-      <div class="opts ${mine != null || reveal ? 'locked' : ''}">${(q.o || []).map((o, i) => `<button class="opt ${mine === i ? 'sel' : ''} ${reveal && i === state.ans ? 'ok' : ''} ${reveal && mine === i && i !== state.ans ? 'no' : ''}" data-i="${i}"><b>${L[i]}</b><span>${esc(o)}</span></button>`).join('')}</div>${res}
-      ${q.p ? `<div class="q" style="margin-top:14px;font-size:17px">${stem(q)}</div>` : ''}
+      ${q.ps ? `<div class="psg" style="font-size:${psz}px"><div class="ph"><span>📖 The passage</span><span><button type="button" id="pm">A−</button> <button type="button" id="pp">A+</button></span></div><div class="pb">${String(q.ps).split(/\n\s*\n/).map((x) => `<p>${esc(x)}</p>`).join('')}</div></div><div class="q" style="font-size:17px;margin-bottom:10px">${stem(q)}</div>` : ''}<div class="opts ${q.ps ? 'rd' : ''} ${mine != null || reveal ? 'locked' : ''}">${(q.o || []).map((o, i) => `<button class="opt ${mine === i ? 'sel' : ''} ${reveal && i === state.ans ? 'ok' : ''} ${reveal && mine === i && i !== state.ans ? 'no' : ''}" data-i="${i}"><b>${L[i]}</b><span>${esc(o)}</span></button>`).join('')}</div>${res}
+      ${q.p && !q.ps ? `<div class="q" style="margin-top:14px;font-size:17px">${stem(q)}</div>` : ''}
       ${!reveal && mine != null ? '<div class="center" style="flex:0;margin-top:16px"><div class="muted">Answer saved</div></div>' : ''}`;
+    const pb = v.querySelector('.pb'); if (pb) { pb.scrollTop = pTop; const sz = (d) => { psz = Math.min(30, Math.max(13, psz + d)); ls.set('sl_psz', psz); v.querySelector('.psg').style.fontSize = psz + 'px'; }; $('#pm').onclick = () => sz(-2); $('#pp').onclick = () => sz(2); }
     if (!reveal && mine == null) v.querySelectorAll('.opt').forEach((b) => b.onclick = () => answer(k, +b.dataset.i));
     // tell the teacher screen this phone has the question on screen
     if (!me.fan && !reveal && !seenSent[k] && v.querySelectorAll('.opt').length) { seenSent[k] = 1; fx(url(`seen/${k}/${me.id}`), { method: 'PUT', body: '1' }).catch(() => { delete seenSent[k]; }); }
